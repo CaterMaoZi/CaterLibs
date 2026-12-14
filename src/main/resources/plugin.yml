@@ -1,0 +1,8 @@
+name: CaterLibs
+version: ${project.version}
+main: cn.miaomc.caterlibs.CaterLibs
+author: MiaoMC
+api-version: '1.13'
+load: STARTUP
+folia-supported: true
+description: MiaoMC 插件公共接口与事件
