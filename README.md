@@ -1,41 +1,22 @@
-# CaterLibs 1.1.0
+# CaterLibs
 
-玩法插件只需引用 CaterLibs，就能上报任务、请求举报复核、查询余额和调用谛听。公共库只提供接口、事件和共享类型；数据库、网络通信和调度仍由各业务插件负责。
+CaterLibs 是一个轻量的 Bukkit 插件，为其他插件提供统一的 Java 接口、事件和共享类型。你可以用它查询余额、推进任务、邀请玩家加入对局，或向其他插件提供队伍和场次信息。
 
-## 整套升级
+CaterLibs 通过 Bukkit 的 `ServicesManager` 查找服务。**安装 CaterLibs 只会提供 API**，具体功能由实现对应接口的插件提供。你可以只接入需要的服务，也可以自己实现这些接口。
 
-这是一次不保留旧 Java API 的迁移。停服后备份原插件、配置、玩家数据和数据库，移走同名旧 JAR，按服务器角色替换，再重启。不要用热重载混用两套类。未纳入本包的自有插件若直接引用过旧 API，也要迁移后重新编译。
+## 构建与安装
 
-- **Bukkit / Spigot / Paper**：所有使用新版插件的子服都放入 `CaterLibs-1.1.0.jar`。从 `providers/` 按原用途选装 CaterBans、CaterLevels、CaterEconomy、Diting、CaterShout 和 CaterSworder；从 `bukkit/` 选装独立插件 CaterSlots、CaterChatColor；从 `games/` 只取本服原有的玩法插件。各插件自身的 MC 版本、Java 版本和其他依赖要求仍然有效，不能把整包丢进一个服。MLGRush 使用项目配套的 PandaSpigot 1.8.8；普通 PaperSpigot 1.8.8 缺少它使用的 World.spawn 重载。
-- **BungeeCord**：从 `providers/` 取与子服完全相同的 CaterBans、CaterLevels、CaterShout JAR（按已启用的功能选择），从 `proxy/` 选装仅代理使用的 CaterDefender、CaterBCTAB 和 CaterStaff，不装 CaterLibs。
-- **恢复旧版本**：同时换回原来的提供方和调用方。已有业务数据仍由原插件读取，不用导入公共库。
+项目使用 Maven 构建，基于 Spigot API 1.8.8 编译，输出 Java 8 字节码。建议使用 JDK 17 或更高版本构建。
 
-### 版本与启动提示
+在仓库根目录运行以下命令，将 CaterLibs 安装到本地 Maven 仓库：
 
-- 1.1.0：CaterLibs、CaterShout、CaterSworder。CaterSworder 仍需单独安装 PacketEvents。
-- 1.0.1：CaterChatColor、CaterSlots、MiaoLobby、CaterTokenShop、NoahArk、MLGRush。
-- 1.1.1：Diting、CaterEconomy、CaterLevels、CaterStaff、CaterBCTAB。
-- CaterDefender 3.6.1、CaterBans 1.2.4、DeathRun 3.0.1、MiaoSkyCore 0.1.1。
+```sh
+mvn install
+```
 
-Diting 启动后会在控制台逐行显示谛听字标。需要精简日志时，在 `plugins/Diting/config.yml` 顶层设置 `startup-animation: false`，下次启动仍会输出版本、服务端、检查数和档案。
+将生成的 `target/CaterLibs-1.1.0.jar` 和实现所需接口的插件放入 Bukkit、Spigot 或 Paper 的 `plugins/` 目录，随后启动服务端。CaterLibs 本身没有需要填写的配置项。
 
-### 方舟和天工
-
-请从同一份 1.1.0 套件取出公共库和业务插件。方舟用 `games/NoahArk.jar`（插件版本 `1.0.1`），天工用 `games/MiaoSkyCore-0.1.1.jar`。两服使用 `providers/CaterEconomy-1.1.1.jar`，保留各自的货币 ID、存储和表前缀。经济插件会按需补建操作回执表和银行幂等键索引。独立的 TianGongTech 沿用原 JAR，不在包内。举报两端用 CaterBans 1.2.4。
-
-打包基线：方舟取自 2026-12-07 正式服构建目录的源码，维护在 `bg/NoahArk-release/`，本机用其 `mkjar.ps1` 编译。天工用 `bg/_wt/msc-release/`（redo-1203，基线 2692f1a）。不要改用旧的 `bg/NoahArk/`、`bg/MiaoSkyCore/` 产物。构建各插件后从 CaterLibs 目录运行 `python package.py`（需要 PyYAML）。今后线上有修改时，先重新核对部署包与构建目录，再更新打包基线。
-
-## 举报传送
-
-代理和目标服使用同一 CaterBans 版本、MySQL 库和表前缀，且玩家 UUID 一致。初始化需有建表权限；短期授权存在 `<表前缀>report_visits`。后端保持 `settings.proxy-signal: true`，代理 `report.yml` 开启 `enabled`。谛听复核还需开启 `diting-enabled` 和子服 `vision.yml` 中的 `evidence.caterbans-report.enabled`。
-
-给管理员代理权限 `caterbans.reportadmin`。点击举报或执行 `/reporttp <编号>`，目标服确认接收后，管理员切换旁观并定位到目标附近。再次执行同一指令重新定位；`/reportleave` 退出并释放举报单，`/bccrban <编号> none` 无违规结案。跨服返回原服，同服恢复原位置和模式。
-
-旁观期间，CaterBans 向其他玩家隐藏管理员实体和原生 TAB 条目，抑制进退服消息，并为 CaterBCTAB 的默认隐藏权限提供状态。另有自制 TAB、全服列表或入服广播时，发布前也要过滤 `reports.isObserving(player)`，尤其不能自行向普通客户端发旁观者资料。进入和退出旁观时，CaterBans 向谛听申请 20 tick 移动豁免；如果装有 CaterSworder，还会通知它更新传送前的位置记录。
-
-## 编译与调用
-
-在 CaterLibs 项目执行 `mvn install`。使用 Java 8 字节码；玩法插件只在编译时引用库，不要打入自己的 JAR，也不要重定位类名。
+在调用方的 `pom.xml` 中添加依赖。使用 `provided`，避免把同一份 API 打进多个插件：
 
 ```xml
 <dependency>
@@ -46,77 +27,92 @@ Diting 启动后会在控制台逐行显示谛听字标。需要精简日志时�
 </dependency>
 ```
 
+## 示例：用 `/passlevel` 查看通行证等级
+
+在已引入 Bukkit API 和 CaterLibs 的示例项目中，创建 `src/main/resources/plugin.yml`：
+
 ```yaml
-# 玩法插件的 plugin.yml
+name: PassExample
+version: '1.0.0'
+main: example.PassExample
 depend: [CaterLibs]
-softdepend: [CaterLevels, CaterBans, CaterEconomy, Diting, CaterSworder, CaterShout]
+commands:
+  passlevel:
+    description: 查看自己的通行证等级
 ```
 
-服务由 Bukkit ServicesManager 管理。服务不存在或已停用时，入口返回 null。不要在静态字段里长期保存服务实例。对于必须存在的业务插件，把对应名称移入 depend。
+在 `src/main/java/example/PassExample.java` 中，先检查等级服务是否可用，再检查玩家数据是否加载完成。这样就不会把刚进服的玩家误显示为 0 级。
 
 ```java
+package example;
+
 import cn.miaomc.caterlibs.CaterLibs;
 import cn.miaomc.caterlibs.levels.Levels;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 
-// 在主线程收到胜利事件后，按玩家推进一次 CUSTOM 任务
-Levels levels = CaterLibs.levels();
-if (levels != null && levels.isLoaded(player)) {
-    levels.trigger(player, "bedwars_win", 1);
+public final class PassExample extends JavaPlugin {
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player)) {
+            sender.sendMessage("请在游戏内使用此命令。");
+            return true;
+        }
+
+        Player player = (Player) sender;
+        Levels levels = CaterLibs.levels();
+        if (levels == null) {
+            player.sendMessage("通行证服务暂不可用。");
+        } else if (!levels.isLoaded(player)) {
+            player.sendMessage("通行证数据正在加载，请稍后再试。");
+        } else {
+            player.sendMessage("你的通行证等级：" + levels.getLevel(player));
+        }
+        return true;
+    }
 }
 ```
 
-| 入口 | 用途 |
-| --- | --- |
-| `CaterLibs.levels()` | 本服在线玩家的任务、等级、经验、补领卡和占位符。数据尚未加载时延后上报；已加载时返回 0 不等于失败。 |
-| `CaterLibs.economy()` | `ready` 检查货币，`cached` 返回内存余额或 null。金额使用最小单位。异步 `deposit` / `withdraw` 要检查 `Change.ok()`，成功后再发货；操作 Bukkit 前切回主线程。 |
-| `CaterLibs.diting()` | 在玩家所属线程调用 `exempt`、`exemptCheck`、`expectVelocity`、`score`、`categoryScores`、`visionFit` 等。原生检查工厂涉及谛听内部类型，仍在谛听内通过 `DitingPlugin.checkRegistry().register(...)` 注册。 |
-| `CaterLibs.reports()` | 主线程调用 `notifyCheat(player, reason)` 请求人工复核。原因使用不超过 100 字的纯文本。true 表示已发送，不代表已接单。用 `isObserving` 判断举报旁观。 |
-| `CaterLibs.history()` | 仅工作线程调用 `recentRemovals(name, uuid, sinceMillis)`，读取最近 50 条记录中时间窗口内的踢出和封禁。 |
-| `CaterLibs.sworder()` | 传送前调用 `prepareTeleport(player)`；远程拾取前调用 `allowPickup(player, item)`。只在主线程使用。 |
-| `CaterLibs.defender()` | 异步 `reputation(uuid)`。由子服 Sworder 已有的 Defender 只读连接提供；未配置时无此服务，过期或未知时结果为空。 |
-| `CaterLibs.shouts()` | `inviteRoom(host, message)` 发起邀请，返回 true 表示请求已提交。冷却、次数和广播由代理处理。 |
+示例允许等级服务缺席。如果你的插件必须依赖某个实现才能运行，请把该插件的名称也加入 `depend`。需要优先加载某个可选实现时，使用 `softdepend`。
 
-事件包：`cn.miaomc.caterlibs.levels`（经验、升级、奖励、任务完成和领取），`cn.miaomc.caterlibs.diting`（处罚、回拉和视觉判定）。照常使用 Bukkit 的 `@EventHandler`。
+## 服务速查
 
-## 玩法动作与 Sworder
+[所有服务入口](src/main/java/cn/miaomc/caterlibs/CaterLibs.java) 都会查询当前注册的实现。没有可用实现时返回 `null`，请在使用时查询，避免长期缓存服务实例。
 
-```java
-Sworder guard = CaterLibs.sworder();
-if (guard != null) guard.prepareTeleport(player);
-player.teleport(destination);
-```
+| 入口 | 用途 | 调用约定 |
+| --- | --- | --- |
+| [`CaterLibs.levels()`](src/main/java/cn/miaomc/caterlibs/levels/Levels.java) | 查询等级、增加经验、推进任务 | 在主线程操作在线玩家。调用 `trigger` 前检查 `isLoaded`，返回值是推进的任务数。 |
+| [`CaterLibs.economy()`](src/main/java/cn/miaomc/caterlibs/economy/Economy.java) | 查询余额、存取款、转账 | 金额使用最小货币单位。`cached` 返回 `null` 时不能当作余额为零。 |
+| [`CaterLibs.shouts()`](src/main/java/cn/miaomc/caterlibs/shout/Shouts.java) | 邀请玩家加入当前对局 | 主线程调用。`inviteRoom` 返回 `true` 表示请求已提交。 |
+| [`CaterLibs.reports()`](src/main/java/cn/miaomc/caterlibs/bans/Reports.java) | 请求人工复核、查询旁观状态 | 主线程调用。`notifyCheat` 返回 `true` 表示已发送，不代表有人接单。 |
+| [`CaterLibs.history()`](src/main/java/cn/miaomc/caterlibs/bans/PunishmentHistory.java) | 查询近期踢出和封禁记录 | 阻塞查询，只能在工作线程调用。 |
+| [`CaterLibs.diting()`](src/main/java/cn/miaomc/caterlibs/diting/Diting.java) | 查询违规分数、申请临时豁免 | 在玩家所属线程调用，时长单位为 tick。 |
+| [`CaterLibs.sworder()`](src/main/java/cn/miaomc/caterlibs/security/Sworder.java) | 在传送前通知服务、授权单次拾取 | 主线程调用。拾取许可仅适用于指定玩家和物品。 |
+| [`CaterLibs.defender()`](src/main/java/cn/miaomc/caterlibs/security/Defender.java) | 异步查询玩家信誉 | 结果为空表示未知或已过期。 |
 
-传送宽限使用 Sworder 本服配置。远程拾取只允许本玩家对同世界的指定掉落物拾取一次，仅放宽距离判断。许可约 1 秒过期，新许可替换旧许可，离线清除。
+经济服务的存取款操作异步完成。发放物品前先确认 `Change.ok()`；如果操作使用了幂等键，还要检查 `Change.replayed`，避免重复发货。回调中需要操作玩家或世界时，先切回相应的游戏线程。
 
-## 起床战争等多房间玩法
+## 让其他插件识别同一场对局
 
-举报旁观、邀请参赛和反透视分别注册服务，共用一个场次 ID。未注册旁观服务时，普通服只按目标所在世界定位，不能区分共用世界的对局。DeathRun 在 `cn.miaomc.deathrun.game.ReportArenas` 按场次和世界核对，MLGRush 在 `GameManager.ReportArenas` 按同一世界内的对局编号核对。举报管理员不会计入参赛者或公开观战人数。
+如果一个世界同时承载多场对局，世界名就无法唯一标识一局游戏。请为每一局生成新的场次 ID，并让以下接口共用这个 ID：
 
-```java
-// 在玩法插件 onEnable 中注册本插件实现的两个服务
-getServer().getServicesManager().register(
-    ReportArenaProvider.class, reportArenas, this, ServicePriority.Normal);
-getServer().getServicesManager().register(
-    VisionArenaProvider.class, visionArenas, this, ServicePriority.Normal);
-```
+- [`InviteRoomProvider`](src/main/java/cn/miaomc/caterlibs/shout/InviteRoomProvider.java)：加入前再次核对场次、队伍和容量。邀请已过期或房间已满时返回 `false`，不要把玩家分配到另一局。
+- [`ReportArenaProvider`](src/main/java/cn/miaomc/caterlibs/bans/ReportArenaProvider.java)：管理旁观者的进入和退出。旁观者不占参赛席位，退出时清理临时状态。
+- [`VisionArenaProvider`](src/main/java/cn/miaomc/caterlibs/diting/VisionArenaProvider.java)：提供队伍和地图信息。非参赛玩家返回 `INACTIVE`，返回 `null` 则使用记分板判断。
 
-- `cn.miaomc.caterlibs.bans.ReportArenaProvider`：`matchId(target)` 返回唯一场次 ID，无有效场次或不允许旁观时返回 null。同一地图开两局、同一房间重开都要换 ID。跨服到达前已经可以查询 `isObserving`，入服时据此跳过自动排队、选队和加入广播。
-- `enter(observer, target, matchId)` 再核对场次，只授予该局单向可见性，不分配参赛席位，不发战绩或奖励。返回 false 拒绝进入。模式与传送交给 CaterBans；`leave(observer, disconnecting)` 释放临时状态，即使之前只完成了部分初始化也要能清理。断线时不重新排队。
-- `cn.miaomc.caterlibs.diting.VisionArenaProvider`：`side(player)` 返回同一场次 ID、队伍、前缀、颜色和地图排除区。大厅、淘汰者和旁观者返回 `INACTIVE`；null 表示交回记分板判断。不要在这些回调里查询数据库。
-
-### 邀请加入指定场次
-
-1. 代理和目标子服安装同版 CaterShout，目标服安装 CaterLibs。代理 `plugins/CaterShout/config.yml` 的 `invite.room-servers` 填子服名，例如 `[bedwars01]`。留空时保留原来的整服邀请。
-2. 玩法插件在主线程注册 `cn.miaomc.caterlibs.shout.InviteRoomProvider`。`matchId(host)` 使用和旁观、透视接口相同的场次标识，房间重开必须换 ID。没有可邀请的场次时返回 null。
-3. 点击前后都核对邀请者是否仍在原局。`join(guest, host, matchId)` 必须在同一次操作内复核人数、队伍和入场条件并完成加入。失败返回 false，不得自动匹配到其他房间。多人房间服务器应让刚进服的玩家先停在等待区，避免提前自动分配。
+将实现了 `InviteRoomProvider` 的对象 `rooms` 注册到 Bukkit。在插件的 `onEnable()` 中调用：
 
 ```java
 getServer().getServicesManager().register(
     InviteRoomProvider.class, rooms, this, ServicePriority.Normal);
-
-// 玩家也可以直接输入 /yq 留言
-Shouts shouts = CaterLibs.shouts();
-if (shouts != null) shouts.inviteRoom(host, "来一起守家！");
 ```
 
-代理发出的点击令牌绑定子服、邀请者、场次和过期时间。跨服时先核对原场次，再等目标服收到玩家入服事件后交给玩法插件。同服加入不需要切服。已有邀请过期、邀请者换局或房间已满时不会改投其他局。
+## 监听事件
+
+使用 Bukkit 的 `@EventHandler` 监听 [通行证事件](src/main/java/cn/miaomc/caterlibs/levels) 或 [反作弊事件](src/main/java/cn/miaomc/caterlibs/diting)。例如，玩家一次连升多级时，[`PassLevelUpEvent`](src/main/java/cn/miaomc/caterlibs/levels/PassLevelUpEvent.java) 只触发一次。用 `event.getToLevel() - event.getFromLevel()` 计算实际提升的级数。
+
+## 许可证
+
+[MIT](LICENSE)

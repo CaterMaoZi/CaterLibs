@@ -5,4 +5,4 @@ author: MiaoMC
 api-version: '1.13'
 load: STARTUP
 folia-supported: true
-description: MiaoMC 插件公共接口与事件
+description: 为 Bukkit 插件提供共享的服务接口、事件和数据类型

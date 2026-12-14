@@ -23,7 +23,7 @@ public interface Economy {
     /** 余额：有缓存直接返回，否则查数据库。 */
     CompletableFuture<Long> balance(UUID uuid, String name, String currency);
 
-    /** 加钱。actor 写进流水，用来说明来源（如 "NoahArk:任务"）。 */
+    /** 加钱。actor 写进流水，用来说明来源（如 "myplugin:quest"）。 */
     CompletableFuture<Change> deposit(UUID uuid, String name, String currency, long amount, String actor);
 
     /** 扣钱；余额不足时返回 status=INSUFFICIENT，不会扣成负数。 */
